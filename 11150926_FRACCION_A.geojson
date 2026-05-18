@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "11150926_FRACCION_A",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 12, "datum": null, "id_polygon": "FRACCIÓN A", "num_verts": null, "area_m2": null, "perim_m": null, "nombre": null, "auxiliary_": null, "auxiliar_1": null, "auxiliar_2": null, "auxiliar_3": null, "auxiliar_4": null, "auxiliar_5": null, "FRACCION": "FRACCIÓN A" }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -72.198045180806076, -13.292988390289931 ], [ -72.198036044781176, -13.292997632196521 ], [ -72.197806962875291, -13.293234495631555 ], [ -72.197870975048787, -13.293428403309692 ], [ -72.19807182828518, -13.293269987314607 ], [ -72.198052247558607, -13.293058668226873 ], [ -72.198047648330089, -13.293012929496015 ], [ -72.198045180806076, -13.292988390289931 ] ] ] ] } }
+]
+}

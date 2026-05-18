@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subdivisión Paucarbamba — Expediente Técnico</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --red: #B22222;
+      --red-dark: #8B0000;
+      --white: #fff;
+      --g1: #F5F5F7;
+      --g2: #E8E8ED;
+      --g3: #C7C7CC;
+      --g4: #8E8E93;
+      --txt: #1D1D1F;
+      --sub: #6E6E73;
+      --sh-sm: 0 1px 4px rgba(0, 0, 0, .08);
+      --sh-md: 0 4px 20px rgba(0, 0, 0, .12);
+      --sh-lg: 0 12px 48px rgba(0, 0, 0, .18);
+      --r: 14px;
+      --font: 'Inter', sans-serif;
+      --header-h: 64px;
+      --panel-w: 300px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--g1);
+      color: var(--txt)
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 1000;
+      background: rgba(255, 255, 255, .95);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--g2);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: var(--header-h);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand .eyebrow {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--red)
+    }
+
+    .brand .title {
+      font-size: clamp(14px, 2.5vw, 20px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: var(--red);
+      line-height: 1
+    }
+
+    .brand .subtitle {
+      font-size: 10px;
+      color: var(--sub);
+      margin-top: 2px
+    }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0
+    }
+
+    .btn-layers {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--white);
+      color: var(--txt);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 50px;
+      border: 1.5px solid var(--g2);
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: var(--sh-sm);
+      white-space: nowrap;
+    }
+
+    .btn-layers:hover {
+      border-color: var(--red);
+      color: var(--red)
+    }
+
+    .btn-layers svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round
+    }
+
+    .btn-exp {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--red);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all .2s;
+      box-shadow: 0 4px 18px rgba(178, 34, 34, .35);
+    }
+
+    .btn-exp:hover {
+      background: var(--red-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(178, 34, 34, .45)
+    }
+
+    .btn-exp svg {
+      width: 13px;
+      height: 13px;
+      stroke: #fff;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .btn-exp .exp-text {
+      display: inline
+    }
+
+    /* ── MAP WRAP ── */
+    .map-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden
+    }
+
+    #map {
+      width: 100%;
+      height: 100%
+    }
+
+    /* ── LAYERS PANEL — RIGHT SIDE ── */
+    .layers-panel {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      bottom: 56px;
+      z-index: 900;
+      width: var(--panel-w);
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--g2);
+      border-radius: var(--r);
+      box-shadow: var(--sh-lg);
+      display: flex;
+      flex-direction: column;
+      transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .3s;
+    }
+
+    .layers-panel.closed {
+      transform: translateX(calc(var(--panel-w) + 24px));
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .ph {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--g2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .ph-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--sub)
+    }
+
+    .ph-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--g1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s;
+    }
+
+    .ph-close:hover {
+      background: var(--g2)
+    }
+
+    .ph-close svg {
+      width: 11px;
+      height: 11px;
+      stroke: var(--sub);
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round
+    }
+
+    .ps {
+      overflow-y: auto;
+      flex: 1;
+      padding: 6px 0
+    }
+
+    .ps::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .ps::-webkit-scrollbar-thumb {
+      background: var(--g3);
+      border-radius: 99px
+    }
+
+    .grp-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--g4);
+      padding: 10px 14px 3px
+    }
+
+    .li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background .15s;
+      user-select: none;
+    }
+
+    .li:hover {
+      background: var(--g1)
+    }
+
+    /* toggle */
+    .tw {
+      position: relative;
+      flex-shrink: 0
+    }
+
+    .tw input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute
+    }
+
+    .tt {
+      display: block;
+      width: 32px;
+      height: 18px;
+      border-radius: 99px;
+      background: var(--g3);
+      transition: background .2s;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tw input:checked+.tt {
+      background: var(--red)
+    }
+
+    .tw.base-tw input:checked+.tt {
+      background: #0066cc
+    }
+
+    .tt::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+      transition: transform .2s;
+    }
+
+    .tw input:checked+.tt::after {
+      transform: translateX(14px)
+    }
+
+    .swatch {
+      width: 20px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0
+    }
+
+    .lname {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--txt);
+      flex: 1;
+      line-height: 1.3
+    }
+
+    .ltag {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 2px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .ltag.frac {
+      background: rgba(178, 34, 34, .1);
+      color: var(--red)
+    }
+
+    .ltag.base {
+      background: rgba(0, 102, 204, .1);
+      color: #0066cc
+    }
+
+    .li.off .lname {
+      color: var(--sub)
+    }
+
+    /* ── BADGE — bottom left ── */
+    .map-badge {
+      position: absolute;
+      bottom: 28px;
+      left: 14px;
+      z-index: 900;
+      background: rgba(255, 255, 255, .93);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--g2);
+      border-radius: var(--r);
+      padding: 8px 14px;
+      box-shadow: var(--sh-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--red);
+      letter-spacing: -.04em;
+      line-height: 1
+    }
+
+    .badge-lbl {
+      font-size: 9px;
+      color: var(--sub);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      line-height: 1.3
+    }
+
+    /* ── BASEMAP SWITCHER ── */
+    .base-sw {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 900;
+      display: flex;
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(20px);
+      border-radius: 50px;
+      box-shadow: var(--sh-lg);
+      border: 1px solid var(--g2);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .bb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 50px;
+      border: none;
+      background: transparent;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--sub);
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .bb .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--g3);
+      transition: background .2s
+    }
+
+    .bb.active {
+      background: var(--white);
+      color: var(--txt);
+      font-weight: 600;
+      box-shadow: var(--sh-sm)
+    }
+
+    .bb.active .dot {
+      background: var(--red)
+    }
+
+    /* ── LABELS ── */
+    .poly-label {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important
+    }
+
+    .poly-label-inner {
+      background: rgba(255, 255, 255, .88);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(178, 34, 34, .22);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-family: var(--font);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--red-dark);
+      letter-spacing: .03em;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+      transform: translate(-50%, -50%);
+      display: inline-block;
+    }
+
+    /* ── LEAFLET ── */
+    .leaflet-control-zoom {
+      border: none !important;
+      box-shadow: var(--sh-md) !important
+    }
+
+    .leaflet-control-zoom a {
+      font-family: var(--font) !important;
+      font-weight: 600 !important;
+      color: var(--txt) !important
+    }
+
+    .leaflet-control-zoom-in {
+      border-radius: 10px 10px 0 0 !important
+    }
+
+    .leaflet-control-zoom-out {
+      border-radius: 0 0 10px 10px !important
+    }
+
+    .leaflet-control-attribution {
+      font-family: var(--font) !important;
+      font-size: 9px !important
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 9999;
+      transition: opacity .4s;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .ld-t {
+      font-size: clamp(18px, 4vw, 26px);
+      font-weight: 800;
+      color: var(--red);
+      letter-spacing: -.04em
+    }
+
+    .ld-s {
+      font-size: 12px;
+      color: var(--sub)
+    }
+
+    .ld-b {
+      width: 150px;
+      height: 3px;
+      background: var(--g2);
+      border-radius: 99px;
+      overflow: hidden
+    }
+
+    .ld-p {
+      height: 100%;
+      background: var(--red);
+      border-radius: 99px;
+      animation: lda 1.3s ease-out forwards
+    }
+
+    @keyframes lda {
+      from {
+        width: 0
+      }
+
+      to {
+        width: 100%
+      }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:768px) {
+      :root {
+        --header-h: 58px;
+        --panel-w: 88vw
+      }
+
+      .brand .title {
+        font-size: 15px
+      }
+
+      .btn-exp .exp-text {
+        display: none
+      }
+
+      .btn-exp {
+        padding: 9px 11px;
+        border-radius: 50%
+      }
+
+      .layers-panel {
+        top: 8px;
+        right: 8px;
+        bottom: 52px;
+        border-radius: 12px
+      }
+
+      .base-sw {
+        bottom: 12px
+      }
+
+      .map-badge {
+        bottom: 12px;
+        left: 8px;
+        padding: 6px 10px
+      }
+
+      .badge-num {
+        font-size: 18px
+      }
+    }
+
+    @media(max-width:480px) {
+      :root {
+        --header-h: 54px
+      }
+
+      .brand .eyebrow {
+        display: none
+      }
+
+      .brand .subtitle {
+        display: none
+      }
+
+      header {
+        padding: 0 12px
+      }
+
+      .hdr-right {
+        gap: 6px
+      }
+
+      .btn-layers {
+        padding: 7px 11px;
+        font-size: 11px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loader">
+    <div class="ld-t">Subdivisión Paucarbamba</div>
+    <div class="ld-s">Cargando visor cartográfico…</div>
+    <div class="ld-b">
+      <div class="ld-p"></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="eyebrow">Visor Cartográfico · Perú</div>
+        <div class="title">SUBDIVISIÓN PAUCARBAMBA</div>
+        <div class="subtitle">Polígonos Georreferenciados — WGS 84</div>
+      </div>
+      <div class="hdr-right">
+        <button class="btn-layers" onclick="togglePanel()">
+          <svg viewBox="0 0 24 24">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+          Capas
+        </button>
+        <a id="btn-exp" href="https://drive.google.com/drive/folders/14kAumGZUL3NMhjOC6p-q6TFcJJxT-O14?usp=sharing"
+          target="_blank" rel="noopener" class="btn-exp">
+          <svg viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          <span class="exp-text">Ver Expediente Completo</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="map-wrap">
+      <div id="map"></div>
+
+      <!-- PANEL DE CAPAS — DERECHA -->
+      <div class="layers-panel closed" id="layers-panel">
+        <div class="ph">
+          <span class="ph-title">Panel de Capas</span>
+          <button class="ph-close" onclick="togglePanel()">
+            <svg viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="ps" id="panel-body"></div>
+      </div>
+
+      <!-- BADGE — bottom left -->
+      <div class="map-badge">
+        <div class="badge-num">12</div>
+        <div class="badge-lbl">Polí&shy;gonos<br>Totales</div>
+      </div>
+
+      <!-- BASEMAP -->
+      <div class="base-sw">
+        <button class="bb active" id="btn-sat" onclick="switchBase('satellite')">
+          <span class="dot"></span>Satélite
+        </button>
+        <button class="bb" id="btn-osm" onclick="switchBase('osm')">
+          <span class="dot"></span>Callejero
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const FILES = [
+      { file: "11150910_FRACCCION_C.geojson", visible: true },
+      { file: "11150910_FRACCION_A.geojson", visible: true },
+      { file: "11150910_FRACCION_B.geojson", visible: true },
+      { file: "11150910_TAMPU_TOQO_PARTE_BAJA.geojson", visible: false },
+      { file: "11150926_TAMPU_TOQO_PARTE_ALTA.geojson", visible: false },
+      { file: "11150926_FRACCION_A.geojson", visible: true },
+      { file: "11150926_FRACCION_B.geojson", visible: true },
+      { file: "11150926_FRACCION_C.geojson", visible: true },
+      { file: "11150926_FRACCION_D.geojson", visible: true },
+      { file: "11221238_EL_RECUERDO.geojson", visible: false },
+      { file: "11221238_FRACCION_A.geojson", visible: true },
+      { file: "11221238_FRACCION_B.geojson", visible: true },
+    ];
+
+    // Active style = red fill; Inactive = black dashed border, no fill
+    const ACTIVE_COLORS = [
+      { fill: 'rgba(178,34,34,.22)', stroke: '#B22222' },
+      { fill: 'rgba(178,34,34,.15)', stroke: '#C0392B' },
+      { fill: 'rgba(139,0,0,.18)', stroke: '#8B0000' },
+      { fill: 'rgba(0,102,204,.18)', stroke: '#0066cc' },
+      { fill: 'rgba(0,102,204,.25)', stroke: '#004c99' },
+      { fill: 'rgba(220,20,60,.16)', stroke: '#DC143C' },
+      { fill: 'rgba(139,0,0,.22)', stroke: '#B22222' },
+      { fill: 'rgba(178,34,34,.17)', stroke: '#8B0000' },
+      { fill: 'rgba(200,80,80,.20)', stroke: '#C05050' },
+      { fill: 'rgba(0,102,204,.20)', stroke: '#0055a4' },
+      { fill: 'rgba(139,0,0,.20)', stroke: '#B22222' },
+      { fill: 'rgba(220,20,60,.18)', stroke: '#8B0000' },
+    ];
+    const INACTIVE_STYLE = { color: '#222', fillColor: 'rgba(0,0,0,.04)', fillOpacity: 1, weight: 1.8, opacity: .7, dashArray: '6 5' };
+
+    function fmt(f) { return f.replace('.geojson', '').replace(/_/g, ' ') }
+    function isFrac(f) { return /FRACC/i.test(f) }
+
+    const map = L.map('map', { zoomControl: true, maxZoom: 22 });
+
+    const satellite = L.tileLayer(
+      'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      { subdomains: ['0', '1', '2', '3'], attribution: '© Google', maxZoom: 22, maxNativeZoom: 22 }
+    );
+    const osm = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { attribution: '© OpenStreetMap', maxZoom: 22, maxNativeZoom: 19 }
+    );
+    satellite.addTo(map);
+    let curBase = 'satellite';
+
+    function switchBase(t) {
+      if (t === curBase) return; curBase = t;
+      if (t === 'satellite') {
+        map.removeLayer(osm); satellite.addTo(map);
+        document.getElementById('btn-sat').classList.add('active');
+        document.getElementById('btn-osm').classList.remove('active');
+      }
+      else {
+        map.removeLayer(satellite); osm.addTo(map);
+        document.getElementById('btn-osm').classList.add('active');
+        document.getElementById('btn-sat').classList.remove('active');
+      }
+    }
+
+    let panelOpen = false;
+    function togglePanel() {
+      panelOpen = !panelOpen;
+      document.getElementById('layers-panel').classList.toggle('closed', !panelOpen);
+    }
+
+    function centroid(feature) {
+      const c = [];
+      const col = rings => rings.forEach(r => r.forEach(p => c.push(p)));
+      const g = feature.geometry;
+      if (g.type === 'Polygon') col(g.coordinates);
+      else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => col(p));
+      if (!c.length) return null;
+      return [c.reduce((s, p) => s + p[1], 0) / c.length, c.reduce((s, p) => s + p[0], 0) / c.length];
+    }
+
+    const allBounds = [];
+    let ldCnt = 0;
+    const reg = [];
+
+    const pb = document.getElementById('panel-body');
+    const gFrac = document.createElement('div');
+    gFrac.innerHTML = '<div class="grp-lbl">Con Fracción — Visibles</div>';
+    const gBase = document.createElement('div');
+    gBase.innerHTML = '<div class="grp-lbl">Predios Matriz — Desactivados</div>';
+    pb.appendChild(gFrac); pb.appendChild(gBase);
+
+    FILES.forEach((cfg, idx) => {
+      const ac = ACTIVE_COLORS[idx];
+      const label = fmt(cfg.file);
+      const frac = isFrac(cfg.file);
+
+      fetch(cfg.file)
+        .then(r => r.json())
+        .then(data => {
+          // Active style
+          const activeStyle = { color: ac.stroke, fillColor: ac.fill, fillOpacity: 1, weight: 2.5, opacity: .95 };
+
+          const geoLayer = L.geoJSON(data, {
+            style: cfg.visible ? activeStyle : INACTIVE_STYLE,
+            onEachFeature: (_, lyr) => {
+              lyr.on('mouseover', function () { if (reg[idx] && reg[idx].visible) this.setStyle({ weight: 4 }) });
+              lyr.on('mouseout', function () { if (reg[idx] && reg[idx].visible) this.setStyle({ weight: 2.5 }) });
+            }
+          });
+
+          const markers = [];
+          data.features.forEach(ft => {
+            const ct = centroid(ft); if (!ct) return;
+            const icon = L.divIcon({
+              className: 'poly-label',
+              html: `<div class="poly-label-inner">${label}</div>`,
+              iconSize: [0, 0], iconAnchor: [0, 0]
+            });
+            markers.push(L.marker(ct, { icon, interactive: false }));
+          });
+
+          const entry = { geoLayer, markers, visible: cfg.visible, activeStyle, file: cfg.file };
+          reg[idx] = entry;
+
+          // All layers added to map (active shows color, inactive shows black dashed)
+          geoLayer.addTo(map);
+          if (cfg.visible) {
+            markers.forEach(m => m.addTo(map));
+            const b = geoLayer.getBounds();
+            if (b.isValid()) allBounds.push(b);
+          }
+
+          // Swatch color for panel
+          const swatchBg = cfg.visible ? ac.stroke : '#333';
+          const swatchBorder = cfg.visible ? ac.stroke : '#333';
+          const swatchStyle = cfg.visible
+            ? `background:${ac.stroke};border:2px solid ${ac.stroke}`
+            : `background:transparent;border:2px dashed #333`;
+
+          const item = document.createElement('div');
+          item.className = 'li' + (cfg.visible ? '' : ' off');
+          item.id = `li-${idx}`;
+          item.innerHTML = `
+        <label class="tw ${frac ? '' : 'base-tw'}">
+          <input type="checkbox" id="chk-${idx}" ${cfg.visible ? 'checked' : ''} onchange="toggleLayer(${idx})">
+          <span class="tt"></span>
+        </label>
+        <span class="swatch" style="${swatchStyle}"></span>
+        <span class="lname">${label}</span>
+        <span class="ltag ${frac ? 'frac' : 'base'}">${frac ? 'FRACC' : 'MATRIZ'}</span>
+      `;
+          (frac ? gFrac : gBase).appendChild(item);
+
+          ldCnt++; if (ldCnt === FILES.length) done();
+        })
+        .catch(() => { ldCnt++; if (ldCnt === FILES.length) done(); });
+    });
+
+    function toggleLayer(idx) {
+      const e = reg[idx]; if (!e) return;
+      const chk = document.getElementById(`chk-${idx}`);
+      const item = document.getElementById(`li-${idx}`);
+      const ac = ACTIVE_COLORS[idx];
+      e.visible = chk.checked;
+
+      if (e.visible) {
+        // Activate: switch to color style, show labels
+        e.geoLayer.setStyle(e.activeStyle);
+        e.markers.forEach(m => m.addTo(map));
+        item.classList.remove('off');
+        // Update swatch
+        const sw = item.querySelector('.swatch');
+        sw.style.cssText = `background:${ac.stroke};border:2px solid ${ac.stroke}`;
+      } else {
+        // Deactivate: switch to black dashed, hide labels
+        e.geoLayer.setStyle(INACTIVE_STYLE);
+        e.markers.forEach(m => { if (map.hasLayer(m)) map.removeLayer(m) });
+        item.classList.add('off');
+        const sw = item.querySelector('.swatch');
+        sw.style.cssText = 'background:transparent;border:2px dashed #333';
+      }
+    }
+
+    function done() {
+      if (allBounds.length) {
+        const combined = allBounds.reduce((a, b) => a.extend(b), L.latLngBounds(allBounds[0]));
+        map.fitBounds(combined, { padding: [60, 60] });
+      }
+      setTimeout(() => {
+        const ld = document.getElementById('loader');
+        ld.classList.add('hidden');
+        setTimeout(() => ld.remove(), 500);
+      }, 800);
+    }
+  </script>
+</body>
+
+</html>
